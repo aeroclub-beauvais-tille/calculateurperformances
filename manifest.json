@@ -1,6 +1,6 @@
 {
-  "name": "Performances ACBT",
-  "short_name": "Performances",
+  "name": "Préparation des vols ACBT",
+  "short_name": "Prépa vols",
   "description": "Calculateur de performances décollage/atterrissage",
   "start_url": "/",
   "display": "standalone",
