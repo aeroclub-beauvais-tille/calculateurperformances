@@ -7232,7 +7232,23 @@ if ('serviceWorker' in navigator) {
     const r = e.target.closest('.rwy-btn');
     if (r) { const side = r.id.startsWith('rwy-dep') ? 'dep' : 'arr'; rwyManual[side] = false; setTimeout(refreshLight, 0); }
     const w = e.target.closest('[data-wxmore]');
-    if (w) { wxOpen[w.dataset.wxmore] = true; refreshLight(); setTimeout(() => { try { $id(w.dataset.wxmore + 'WindGust').focus(); } catch (_) {} }, 50); }
+    if (w) {
+      const sd = w.dataset.wxmore;
+      if ($id(sd + 'WxExtra').hidden) {
+        wxOpen[sd] = true; refreshLight();
+        setTimeout(() => { try { $id(sd + 'WindGust').focus(); } catch (_) {} }, 50);
+      } else {
+        // Replier : on vide rafale et secteur variable pour qu'aucune valeur cachée ne compte dans le calcul
+        wxOpen[sd] = false;
+        ['WindGust', 'VrbFrom', 'VrbTo'].forEach(k => {
+          const el = $id(sd + k); if (!el || el.value === '') return;
+          el.value = '';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        refreshLight();
+      }
+    }
   });
 
   // Rafale / vent variable : ouverts si renseignés, si demandés, ou si la météo n'a pas pu être utilisée
@@ -7278,7 +7294,8 @@ if ('serviceWorker' in navigator) {
       const filled = (+val(side + 'WindGust') > 0) || !!val(side + 'VrbFrom') || !!val(side + 'VrbTo');
       const open = filled || wxOpen[side];
       $id(side + 'WxExtra').hidden = !open;
-      $id(side + 'WxMore').hidden = open;
+      $id(side + 'WxMore').textContent = !open ? '+ Rafale / vent variable'
+        : (filled ? '− Effacer et masquer rafale / vent variable' : '− Masquer rafale / vent variable');
     });
 
     // État de piste à l'arrivée : « très courte » visible mais grisée hors « sans freins »
