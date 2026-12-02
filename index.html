@@ -8052,6 +8052,29 @@ if ('serviceWorker' in navigator) {
   const AC_HIDE_DEFAULT = ['F-BTXS'];
   const AC_DEFAULT = () => AC_ALL.map(a => a.v).filter(v => !AC_OFF.includes(v) && !AC_HIDE_DEFAULT.includes(v));
   const shown = v => !AC_OFF.includes(v) && (Array.isArray(settings.fleet) ? (settings.fleet.includes(v) || isNewAc(v)) : !AC_HIDE_DEFAULT.includes(v));
+  // Avions du club masqués dans Aerogest : retirés de Perfs comme ceux de AC_OFF (liste lue sur acbt60.fr/api/avions,
+  // même source que l'onglet Flotte de l'espace membre). Hors connexion ou si Aerogest ne répond pas :
+  // dernière liste connue (gardée sur l'appareil), sinon tous les avions ci-dessus.
+  const AC_OFF_BASE = AC_OFF.slice();
+  const AC_AEROGEST = AC_ALL.map(a => a.v).filter(v => !AC_OFF.includes(v) && clubOf(v).k === 'acbt');
+  const AG_KEY = 'acbt-aerogest-avions';
+  function applyAerogest(vis) {
+    if (!Array.isArray(vis) || !vis.length) return false;
+    const off = AC_OFF_BASE.concat(AC_AEROGEST.filter(v => !vis.includes(v)));
+    if (!AC_AEROGEST.some(v => !off.includes(v))) return false;   // jamais une liste vide
+    const avant = AC_OFF.join();
+    AC_OFF.length = 0; off.forEach(v => AC_OFF.push(v));
+    return AC_OFF.join() !== avant;
+  }
+  try { applyAerogest(JSON.parse(localStorage.getItem(AG_KEY) || 'null')); } catch (e) {}
+  if (AC_AEROGEST.length && typeof fetch === 'function') {
+    const agUrl = /(^|\.)acbt60\.(fr|pages\.dev)$/.test(location.hostname) ? '/api/avions' : 'https://acbt60.fr/api/avions';
+    fetch(agUrl, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+      if (!d || !d.ok || !Array.isArray(d.avions) || !d.avions.length) return;
+      try { localStorage.setItem(AG_KEY, JSON.stringify(d.avions)); } catch (e) {}
+      if (applyAerogest(d.avions)) { applyFleet(); paintApprox(); }
+    }).catch(() => {});
+  }
   function applyFleet(all) {
     const cur = acSel.value;
     const list = AC_ALL.filter(a => all || shown(a.v) || a.v === cur);
