@@ -44,7 +44,8 @@ jobs:
           D=site/public/apercu-perfs
           mkdir -p "$D"
           cp -r perfs/index.html perfs/documentation.html perfs/fonts perfs/icons "$D"/
-          sed -i "s#href=\"/icons/#href=\"icons/#g; s#navigator.serviceWorker.register('/sw.js')#Promise.resolve()#" "$D/index.html"
+          sed -i "s#href=\"/icons/#href=\"icons/#g; s#navigator.serviceWorker.register('/sw.js')#Promise.resolve()#; s#\`/openaip?#\`https://prepa-vols-acbt.pages.dev/openaip?#" "$D/index.html"
+          # (pistes : la clé OpenAIP n'est réglée que pour la production d'acbt60, l'aperçu passe par prepa-vols)
       - name: Construire le site
         working-directory: site
         run: npm run build
