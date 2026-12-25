@@ -1,0 +1,57 @@
+name: Aperçu d'une branche de Perfs
+
+# Pour montrer une modification de Perfs AVANT de la mettre en ligne (demande d'Hugo du 25/12/2026).
+# À chaque envoi sur une branche claude/**, Perfs de la branche est publiée en APERÇU dans le projet Cloudflare « acbt60 »,
+# à l'adresse https://apercu-perfs.acbt60.pages.dev/apercu-perfs/ (déploiement de prévisualisation :
+# acbt60.fr et l'espace membre ne changent pas).
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apercu-perfs
+  cancel-in-progress: true
+
+jobs:
+  apercu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: perfs
+      - uses: actions/checkout@v4
+        with:
+          repository: aeroclub-beauvais-tille/acbt
+          ref: main
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - name: Copier Perfs de la branche dans /apercu-perfs/
+        run: |
+          D=site/public/apercu-perfs
+          mkdir -p "$D"
+          cp -r perfs/index.html perfs/documentation.html perfs/fonts perfs/icons "$D"/
+          sed -i "s#href=\"/icons/#href=\"icons/#g; s#navigator.serviceWorker.register('/sw.js')#Promise.resolve()#" "$D/index.html"
+      - name: Construire le site
+        working-directory: site
+        run: npm run build
+        env:
+          CF_PAGES: '1'
+          SITE_URL: https://acbt60.fr
+          AVWX_TOKEN: ${{ secrets.AVWX_TOKEN }}
+      - name: Publier en aperçu (branche apercu-perfs, pas en production)
+        working-directory: site
+        run: npx --yes wrangler@4 pages deploy dist --project-name=acbt60 --branch=apercu-perfs --commit-dirty=true --commit-message="Apercu Perfs ${GITHUB_SHA::7}"
