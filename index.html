@@ -1568,7 +1568,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
           <button id="depMetarAlt" class="wx-alt-btn" type="button" onclick="useNearestValidMetar('dep')">Utiliser le METAR valide le plus proche →</button>
           <div hidden aria-hidden="true"><span id="depSunset">—:—</span><span id="depAeroNight">—:—</span><span id="depSunNote"></span></div>
         </div>
-        <div class="blk" data-col="2">
+        <div class="blk" data-col="1">
           <div class="blk-h"><span class="bt">Piste</span><button type="button" class="btn-link sm" id="depRwyEdit" data-rwyedit="dep" hidden>Saisie manuelle</button></div>
           <div id="depRunwayPicker" class="runway-picker"></div>
           <div class="rwy-facts" id="depRwySum" hidden><span id="depRwySumTxt"></span></div>
@@ -1578,7 +1578,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <label class="f"><span class="lbl">Élév. (ft)</span><input id="depAlt" class="inp c" type="number" inputmode="numeric"/></label>
           </div>
         </div>
-        <div class="blk" data-col="2">
+        <div class="blk" data-col="1">
           <div class="blk-h"><span class="bt">État de la piste</span><span class="src" id="depSurfSrc" hidden>selon la piste</span></div>
           <div class="toggle-group">
             <button id="depSurfHard" class="toggle-btn is-selected is-primary" type="button">Revêtue</button>
@@ -1593,7 +1593,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             </div>
           </div>
         </div>
-        <div class="blk" data-col="1">
+        <div class="blk blk-wx" data-col="2">
           <div class="blk-h"><span class="bt">Vent et température</span><span class="src" id="depWxSrc" hidden></span></div>
           <div class="g3">
             <label class="f"><span class="lbl">Direction</span><input id="depWindDir" class="inp c" type="text" list="dirOptions" autocapitalize="characters" autocomplete="off"/></label>
@@ -1693,7 +1693,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <div id="arrTafPeriods" class="taf-periods"></div>
           </div>
         </div>
-        <div class="blk" data-col="2">
+        <div class="blk" data-col="1">
           <div class="blk-h"><span class="bt">Piste</span><button type="button" class="btn-link sm" id="arrRwyEdit" data-rwyedit="arr" hidden>Saisie manuelle</button></div>
           <div id="arrRunwayPicker" class="runway-picker"></div>
           <div class="rwy-facts" id="arrRwySum" hidden><span id="arrRwySumTxt"></span></div>
@@ -1703,7 +1703,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <label class="f"><span class="lbl">Élév. (ft)</span><input id="arrAlt" class="inp c" type="number" inputmode="numeric"/></label>
           </div>
         </div>
-        <div class="blk" data-col="2">
+        <div class="blk" data-col="1">
           <div class="blk-h"><span class="bt">État de la piste</span></div>
           <span class="sub">Freinage</span>
           <div class="toggle-group">
@@ -1717,7 +1717,7 @@ main.app.swipe-r>:is(#flow,#cgPane,#fiche,#ficheHist){animation:swr .24s ease-ou
             <button id="arrGrassWetShort" class="toggle-btn" type="button">Très courte<small id="arrShortSub">sans freins</small></button>
           </div>
         </div>
-        <div class="blk" data-col="1">
+        <div class="blk blk-wx" data-col="2">
           <div class="blk-h"><span class="bt">Vent et température</span><span class="src" id="arrWxSrc" hidden></span></div>
           <span class="wx-why" id="arrWxWhy" hidden></span>
           <div class="g3">
@@ -8335,6 +8335,16 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) later(); });
     later();
   })();
+  /* Météo du terrain (METAR, TAF, avertissements) rangée en tête du bloc « Vent et température » (2026-12-25, Hugo) :
+     à gauche le terrain et la piste, à droite la météo et le vent. */
+  ['dep', 'arr'].forEach(side => {
+    const t = $id(side + 'Adx') && $id(side + 'Adx').parentElement, w = stepEl(side).querySelector('.blk-wx');
+    if (!t || !w) return;
+    const garder = el => el.matches('.blk-h, .adx, .icao-row, .ad-dd, .ad-chips, .ad-near, .ad-base, .airport-name, #btnSameAsDep, #sameAsDepOr');
+    const bouger = [...t.children].filter(el => !garder(el));
+    const apres = w.querySelector('.blk-h');
+    bouger.reverse().forEach(el => apres.after(el));
+  });
   // Terrain de base prérempli au départ
   if (ad.base && !val('depIcao')) $id('depIcao').value = ad.base.icao;
   renderAd();
