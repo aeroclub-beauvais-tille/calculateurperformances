@@ -2321,7 +2321,7 @@ function fuelCompute() {
   const tag = c => c ? (c.txt + (c.dayShift > 0 ? ' (J+' + c.dayShift + ')' : '')) : '—:—';
   const engineStop = (dep && conso > 0) ? tag(clockAdd(dep, enduranceMin)) : '—:—';
   const maxLdg = (dep && conso > 0) ? tag(clockAdd(dep, Math.max(0, maxLdgMin))) : '—:—';
-  return { conso, usable, reserve, phases, totMin, totL, remaining,
+  return { conso, usable, reserve, clubRes, phases, totMin, totL, remaining,
            ok:(conso > 0 && totL > 0 && remaining >= 0), dep, engineStop, maxLdg };
 }
 
@@ -2344,7 +2344,7 @@ function fuelPvHtml() {
       </div>
       ${rows}
       <div class="pv-row" style="border-top:1.5pt solid #1e3a5f;font-weight:800"><span>Carburant mini requis</span><span class="pv-row-val">${fmtHM(f.totMin)} · ${f.totL.toFixed(1)} L</span></div>
-      <div class="pv-row"><span>Atterrissage max (réserve ${Math.round(f.reserve)} min) — heure locale</span><span class="pv-row-val">${f.maxLdg}</span></div>
+      <div class="pv-row"><span>Atterrissage max (réserve ${Math.round(f.reserve)} min${f.clubRes > 0 ? ' + ' + Math.round(f.clubRes) + ' min club' : ''}) — heure locale</span><span class="pv-row-val">${f.maxLdg}</span></div>
       <div class="pv-row"><span>Arrêt moteur (panne sèche) — heure locale</span><span class="pv-row-val">${f.engineStop}</span></div>
       <div class="pv-row"><span>Emport utilisable · consommation</span><span class="pv-row-val">${f.usable} L · ${f.conso} L/h</span></div>
     </div>`;
@@ -2430,7 +2430,7 @@ function computeFuel() {
   // ── Horaires limites (réservoir plein utile) ──
   const dep = document.getElementById('fuelDepTime').value;
   const enduranceMin = conso > 0 ? usable / conso * 60 : 0;   // panne sèche
-  const maxLdgMin    = enduranceMin - reserve;                // réserve conservée
+  const maxLdgMin    = enduranceMin - reserve - clubRes;      // réserves conservées (réglementaire + club)
   const elStop = document.getElementById('fuelEngineStop');
   const elLdg  = document.getElementById('fuelMaxLdg');
   const elStopSub = document.getElementById('fuelEngineStopSub');
@@ -2438,7 +2438,7 @@ function computeFuel() {
   const note = document.getElementById('fuelClockNote');
 
   elStopSub.textContent = 'après ' + fmtHM(enduranceMin);
-  elLdgSub.textContent  = 'réserve ' + Math.round(reserve) + ' min · après ' + fmtHM(Math.max(0, maxLdgMin));
+  elLdgSub.textContent  = 'réserve ' + Math.round(reserve + clubRes) + ' min · après ' + fmtHM(Math.max(0, maxLdgMin));
 
   if (!dep) {
     elStop.textContent = '—:—';
