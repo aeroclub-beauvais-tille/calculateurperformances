@@ -5434,7 +5434,8 @@ function sunsetUtc(lat, lon, date = new Date()) {
   // Heure coucher UTC
   const sunsetUTCdec = 12 + H / 15 - lon / 15 - eqt / 15;
   const h = Math.floor(sunsetUTCdec) % 24;
-  const m = Math.round((sunsetUTCdec - Math.floor(sunsetUTCdec)) * 60);
+  // Minute inférieure : heure la plus restrictive, comme l'espace membre et la TV (Hugo, 30/12/2026)
+  const m = Math.floor((sunsetUTCdec - Math.floor(sunsetUTCdec)) * 60);
   const pad = n => String(n).padStart(2,'0');
   return { h, m, str: pad(h) + ':' + pad(m) };
 }
@@ -5469,6 +5470,7 @@ async function updateSunset(side) {
     const d = await r.json();
     if (d.status !== 'OK' || !d.results || !d.results.sunset) throw new Error('no data');
     const set = new Date(d.results.sunset);          // ISO 8601 UTC → heure locale via getHours()
+    // getMinutes() garde la minute inférieure (secondes ignorées) : heure la plus restrictive, comme l'espace membre
     const night = new Date(set.getTime() + 30 * 60000);
     elCS.textContent = p(set.getHours()) + ':' + p(set.getMinutes());
     elN.textContent  = p(night.getHours()) + ':' + p(night.getMinutes());
